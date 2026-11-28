@@ -1,12 +1,12 @@
 #pragma once
 #include "core/Result.h"
 #include "services/TextLog.h"
-
+using namespace std;
 // reports.txt: posts, comments and accounts that people reported (I5).
 class ReportLog : public TextLog {
 public:
-    explicit ReportLog(std::string path) : TextLog(std::move(path)) {}
+    explicit ReportLog(string path) : TextLog(move(path)) {}
 
-    Result report(int reporterId, const std::string& kind, int targetId, const std::string& reason) const;
-    int countFor(const std::string& kind, int targetId) const;
+    Result report(int reporterId, const string& kind, int targetId, const string& reason) const;
+    int countFor(const string& kind, int targetId) const;
 };

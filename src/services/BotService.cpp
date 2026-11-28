@@ -3,11 +3,11 @@
 #include <vector>
 
 #include "core/TextUtil.h"
-
-std::string BotService::reply(const std::string& userText) {
-    std::string t = TextUtil::lower(userText);
-    auto has = [&](const char* word) { return t.find(word) != std::string::npos; };
-    static const std::vector<std::string> prompts = {
+using namespace std;
+string BotService::reply(const std::string& userText) {
+    string t = TextUtil::lower(userText);
+    auto has = [&](const char* word) { return t.find(word) != string::npos; };
+    static const vector<string> prompts = {
         "Nice! Tell me a bit more. What part of that did you enjoy most?",
         "Let's practise: how would you explain your final-year project in two sentences?",
         "Interview question: describe a time you solved a hard bug. What did you try first?",
@@ -29,5 +29,5 @@ std::string BotService::reply(const std::string& userText) {
         return "Bye for now! Come back whenever you want to practise.";
     if (has("?"))
         return "Good question! What do you think the answer is? Try explaining it in your own words.";
-    return prompts[static_cast<std::size_t>(turn_) % prompts.size()];
+    return prompts[static_cast<size_t>(turn_) % prompts.size()];
 }

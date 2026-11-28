@@ -1,15 +1,15 @@
 #include "services/ExportService.h"
-
 #include <fstream>
 #include <map>
-
 #include "services/Services.h"
+using namespace std;
 
 Result ExportService::exportSummary(int userId) {
     Account* a = s_.users().byId(userId);
     if (!a) return Result::failure("Account not found.");
-    std::string path = s_.path("export_" + a->username() + ".txt");
-    std::ofstream f(path, std::ios::trunc);
+
+    string path = s_.path("export_" + a->username() + ".txt");
+    ofstream f(path, ios::trunc);
     if (!f) return Result::failure("Could not write " + path);
 
     Time now = Time::now();
@@ -29,22 +29,35 @@ Result ExportService::exportSummary(int userId) {
     f << "Likes received: " << s_.posts().totalLikes(userId) << "\n";
     f << "Streak:    " << a->currentStreak(now) << " day(s)\n";
     f << "Badges:    ";
-    for (const auto& b : a->badges(posts, followers, now)) f << b << "; ";
+    vector<string> badges = a->badges(posts, followers, now);
+    for (int i = 0; i < (int)badges.size(); i++) f << badges[i] << "; ";
     f << "\n\n";
 
-    std::map<std::string, int> tags;
+    map<string, int> tags;
     f << "Your posts:\n";
-    for (Post* p : s_.feed().profile(userId, userId)) {
+    vector<Post*> profilePosts = s_.feed().profile(userId, userId);
+    for (int i = 0; i < (int)profilePosts.size(); i++) {
+        Post* p = profilePosts[i];
         f << "  #" << p->id() << " [" << p->kindName() << "] " << p->createdAt().format() << " - "
           << p->likeCount() << " likes, " << s_.comments().countFor(p->id()) << " comments - " << p->preview() << "\n";
-        for (const auto& t : p->hashtags()) ++tags[t];
+        vector<string> hs = p->hashtags();
+        for (int j = 0; j < (int)hs.size(); j++) tags[hs[j]]++;
     }
+
     f << "\nHashtags you use:\n";
-    for (const auto& kv : tags) f << "  #" << kv.first << " x" << kv.second << "\n";
+    for (map<string, int>::iterator it = tags.begin(); it != tags.end(); ++it)
+        f << "  #" << it->first << " x" << it->second << "\n";
+
     f << "\nFollowers:\n";
-    for (int id : s_.follows().followers(userId)) f << "  " << s_.users().handleOf(id) << "\n";
+    vector<int> fol = s_.follows().followers(userId);
+    for (int i = 0; i < (int)fol.size(); i++)
+        f << "  " << s_.users().handleOf(fol[i]) << "\n";
+
     f << "\nFollowing:\n";
-    for (int id : s_.follows().following(userId)) f << "  " << s_.users().handleOf(id) << "\n";
+    vector<int> fwl = s_.follows().following(userId);
+    for (int i = 0; i < (int)fwl.size(); i++)
+        f << "  " << s_.users().handleOf(fwl[i]) << "\n";
+
     s_.events().activity(userId, "exported account summary");
     return Result::success(path);
-}
+}   

@@ -1,24 +1,33 @@
 #include "services/ReportLog.h"
-
 #include "core/TextUtil.h"
 #include "core/Time.h"
+using namespace std;
 
-Result ReportLog::report(int reporterId, const std::string& kind, int targetId,
-                         const std::string& reason) const {
+Result ReportLog::report(int reporterId, const string& kind, int targetId,
+                         const string& reason) const {
     if (reporterId == 0) return Result::failure("Log in to report content.");
-    std::string tag = kind + "#" + std::to_string(targetId);
-    for (const auto& line : lines())
-        if (line.find("| user#" + std::to_string(reporterId) + " | " + tag + " |") != std::string::npos)
+
+    string tag = kind + "#" + to_string(targetId);
+    string check = "| user#" + to_string(reporterId) + " | " + tag + " |";
+
+    vector<string> all = lines();
+    for (int i = 0; i < (int)all.size(); i++) {
+        if (all[i].find(check) != string::npos)
             return Result::failure("You already reported this.");
-    append(Time::now().format() + " | user#" + std::to_string(reporterId) + " | " + tag + " | " +
+    }
+
+    append(Time::now().format() + " | user#" + to_string(reporterId) + " | " + tag + " | " +
            TextUtil::trim(reason));
     return Result::success("Thanks - your report was recorded.");
 }
 
-int ReportLog::countFor(const std::string& kind, int targetId) const {
-    std::string tag = "| " + kind + "#" + std::to_string(targetId) + " |";
+int ReportLog::countFor(const string& kind, int targetId) const {
+    string tag = "| " + kind + "#" + to_string(targetId) + " |";
     int n = 0;
-    for (const auto& line : lines())
-        if (line.find(tag) != std::string::npos) ++n;
+    vector<string> all = lines();
+    for (int i = 0; i < (int)all.size(); i++) {
+        if (all[i].find(tag) != string::npos)
+            ++n;
+    }
     return n;
-}
+}   
