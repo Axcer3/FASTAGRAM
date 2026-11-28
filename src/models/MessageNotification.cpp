@@ -2,12 +2,13 @@
 
 #include "core/TypeTag.h"
 
+using namespace std;
 int MessageNotification::typeTag() const { return TypeTag::MessageNotification; }
 
-std::string MessageNotification::text(const std::string& actorName) const {
+string MessageNotification::text(const string& actorName) const {
     return request_ ? actorName + " sent you a message request." : actorName + " sent you a message.";
 }
 
-void MessageNotification::writeExtra(BinaryWriter& out) const { out.writeBool(request_); }
+void MessageNotification::writeExtra(BinaryWriter &out) const { out.writeBool(request_); }
 
-void MessageNotification::readExtra(BinaryReader& in) { request_ = in.readBool(); }
+void MessageNotification::readExtra(BinaryReader &in) { request_ = in.readBool(); }

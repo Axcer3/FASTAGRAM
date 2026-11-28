@@ -2,12 +2,13 @@
 
 #include "core/TypeTag.h"
 
+using namespace std;
 int FollowNotification::typeTag() const { return TypeTag::FollowNotification; }
 
-std::string FollowNotification::text(const std::string& actorName) const {
+string FollowNotification::text(const string& actorName) const {
     return actorName + (request_ ? " requested to follow you." : " started following you.");
 }
 
-void FollowNotification::writeExtra(BinaryWriter& out) const { out.writeBool(request_); }
+void FollowNotification::writeExtra(BinaryWriter &out) const { out.writeBool(request_); }
 
-void FollowNotification::readExtra(BinaryReader& in) { request_ = in.readBool(); }
+void FollowNotification::readExtra(BinaryReader &in) { request_ = in.readBool(); }
