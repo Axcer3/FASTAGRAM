@@ -1,20 +1,22 @@
 #include "models/Story.h"
-
-#include <algorithm>
-
 #include "core/TypeTag.h"
+using namespace std;
 
-Story::Story(int authorId, const std::string& image, const std::string& caption)
+Story::Story(int authorId, const string& image, const string& caption)
     : authorId_(authorId), image_(image), caption_(caption), createdAt_(Time::now()) {}
 
-int Story::typeTag() const { return TypeTag::Story; }
+int Story::typeTag() const {
+    return TypeTag::Story;
+}
 
 bool Story::isActive(const Time& now) const {
     return isHighlight() || (now - createdAt_) < kLifetimeSeconds;
 }
 
 bool Story::seenBy(int userId) const {
-    return std::find(viewers_.begin(), viewers_.end(), userId) != viewers_.end();
+    for (int i = 0; i < (int)viewers_.size(); i++)
+        if (viewers_[i] == userId) return true;
+    return false;
 }
 
 bool Story::markViewed(int userId) {
@@ -35,4 +37,4 @@ void Story::read(BinaryReader& in) {
     createdAt_ = in.readTime();
     viewers_ = in.readInts();
     highlightTitle_ = in.readString();
-}
+}   
