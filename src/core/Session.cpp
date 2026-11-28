@@ -19,5 +19,6 @@ void Session::remember(int userId) {
 
 void Session::forget(int userId) {
     remembered_.erase(std::remove(remembered_.begin(), remembered_.end(), userId), remembered_.end());
-    if (userId_ == userId) userId_ = 0;
+    if (userId_ == userId)
+        userId_ = 0;
 }
