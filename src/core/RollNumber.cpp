@@ -1,30 +1,54 @@
 #include "core/RollNumber.h"
-
 #include <cctype>
+using namespace std;
 
-std::string RollNumber::normalise(const std::string& text) {
-    std::string out;
-    for (char c : text)
-        if (!std::isspace(static_cast<unsigned char>(c)))
-            out += static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+string RollNumber::normalise(const string& text) {
+    string out;
+
+    for (int i = 0; i < text.size(); i++) {
+        char c = text[i];
+
+        if (!isspace(c)) {
+            out += toupper(c);
+        }
+    }
+
     return out;
 }
 
-bool RollNumber::isValid(const std::string& raw) {
-    std::string t = normalise(raw);
+bool RollNumber::isValid(const string& raw) {
+    string t = normalise(raw);
+
     if (t.size() != 8)
         return false;
-    auto digit = [&](int i) { return std::isdigit(static_cast<unsigned char>(t[i])) != 0; };
-    if (!digit(0) || !digit(1))
+
+    if (!isdigit(t[0]) || !isdigit(t[1]))
         return false;
-    if (std::string("KLPIFM").find(t[2]) == std::string::npos)
+
+    string campuses = "KLPIFM";
+    bool found = false;
+
+    for (int i = 0; i < campuses.size(); i++) {
+        if (campuses[i] == t[2]) {
+            found = true;
+            break;
+        }
+    }
+
+    if (!found)
         return false;
+
     if (t[3] != '-')
         return false;
-    return digit(4) && digit(5) && digit(6) && digit(7);
+
+    if (!isdigit(t[4]) || !isdigit(t[5]) ||
+        !isdigit(t[6]) || !isdigit(t[7]))
+        return false;
+
+    return true;
 }
 
-RollNumber::RollNumber(const std::string& text) {
+RollNumber::RollNumber(const string& text) {
     text_ = normalise(text);
     valid_ = isValid(text_);
 }
@@ -32,19 +56,20 @@ RollNumber::RollNumber(const std::string& text) {
 int RollNumber::admissionYear() const {
     if (!valid_)
         return 0;
+
     return 2000 + (text_[0] - '0') * 10 + (text_[1] - '0');
 }
 
-std::string RollNumber::campus() const {
+string RollNumber::campus() const {
     if (!valid_)
         return "";
-    switch (text_[2]) {
-        case 'K': return "Karachi";
-        case 'L': return "Lahore";
-        case 'P': return "Peshawar";
-        case 'I': return "Islamabad";
-        case 'F': return "Faisalabad";
-        case 'M': return "Multan";
-    }
+
+    if (text_[2] == 'K') return "Karachi";
+    if (text_[2] == 'L') return "Lahore";
+    if (text_[2] == 'P') return "Peshawar";
+    if (text_[2] == 'I') return "Islamabad";
+    if (text_[2] == 'F') return "Faisalabad";
+    if (text_[2] == 'M') return "Multan";
+
     return "";
 }
