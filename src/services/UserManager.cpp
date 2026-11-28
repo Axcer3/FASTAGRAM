@@ -1,7 +1,4 @@
 #include "services/UserManager.h"
-
-#include <algorithm>
-
 #include "core/PasswordHasher.h"
 #include "core/RollNumber.h"
 #include "core/Session.h"
@@ -13,71 +10,108 @@
 #include "models/SocietyAccount.h"
 #include "models/StudentAccount.h"
 #include "services/Services.h"
+using namespace std;
 
-Account* UserManager::byId(int id) const { return s_.accounts().find(id); }
+Account *UserManager::byId(int id) const
+{
+    return s_.accounts().find(id);
+}
 
-Account* UserManager::byUsername(const std::string& username) const {
-    std::string u = TextUtil::lower(TextUtil::trim(username));
-    for (const auto& a : s_.accounts().items())
-        if (a->username() == u) return a.get();
+Account *UserManager::byUsername(const string &username) const
+{
+    string u = TextUtil::lower(TextUtil::trim(username));
+    auto &items = s_.accounts().items();
+    for (int i = 0; i < (int)items.size(); i++)
+    {
+        if (items[i]->username() == u)
+            return items[i].get();
+    }
     return nullptr;
 }
 
-Account* UserManager::current() const { return byId(Session::instance().userId()); }
-int UserManager::currentId() const { return Session::instance().userId(); }
+Account *UserManager::current() const
+{
+    return byId(Session::instance().userId());
+}
 
-std::string UserManager::nameOf(int id) const {
-    Account* a = byId(id);
+int UserManager::currentId() const
+{
+    return Session::instance().userId();
+}
+
+string UserManager::nameOf(int id) const
+{
+    Account *a = byId(id);
     return a ? a->displayName() : "[deleted]";
 }
 
-std::string UserManager::handleOf(int id) const {
-    Account* a = byId(id);
+string UserManager::handleOf(int id) const
+{
+    Account *a = byId(id);
     return a ? "@" + a->username() : "@deleted";
 }
 
-void UserManager::save() {
+void UserManager::save()
+{
     s_.accounts().save();
     s_.index().rebuildUsers(s_.accounts());
 }
 
-Result UserManager::signUp(const std::string& type, const std::string& username, const std::string& displayName,
-                           const std::string& password, const std::string& extra) {
-    std::string uname = TextUtil::lower(TextUtil::trim(username));
+Result UserManager::signUp(const string &type, const string &username, const string &displayName,
+                           const string &password, const string &extra)
+{
+    string uname = TextUtil::lower(TextUtil::trim(username));
     if (!TextUtil::isValidUsername(uname))
         return Result::failure("Username: 3-20 characters, a-z, 0-9, _ or . only.");
-    if (byUsername(uname)) return Result::failure("That username is already taken.");
-    std::string dname = TextUtil::trim(displayName);
-    if (dname.empty() || dname.size() > 30) return Result::failure("Enter a name (1-30 characters).");
-    if (password.size() < 6) return Result::failure("Password must be at least 6 characters.");
+    if (byUsername(uname))
+        return Result::failure("That username is already taken.");
+    string dname = TextUtil::trim(displayName);
+    if (dname.empty() || dname.size() > 30)
+        return Result::failure("Enter a name (1-30 characters).");
+    if (password.size() < 6)
+        return Result::failure("Password must be at least 6 characters.");
 
-    std::unique_ptr<Account> acc;
-    if (type == "Student") {
+    unique_ptr<Account> acc;
+    if (type == "Student")
+    {
         RollNumber roll(extra);
-        if (!roll.valid()) return Result::failure("Roll number must look like 23K-0001.");
-        for (const auto& a : s_.accounts().items()) {
-            auto* st = dynamic_cast<StudentAccount*>(a.get());
-            if (st && st->roll() == roll) return Result::failure("That roll number is already registered.");
+        if (!roll.valid())
+            return Result::failure("Roll number must look like 23K-0001.");
+        auto &items = s_.accounts().items();
+        for (int i = 0; i < (int)items.size(); i++)
+        {
+            auto *st = dynamic_cast<StudentAccount *>(items[i].get());
+            if (st && st->roll() == roll)
+                return Result::failure("That roll number is already registered.");
         }
-        acc = std::make_unique<StudentAccount>(uname, dname, roll);
-    } else if (type == "Faculty") {
-        acc = std::make_unique<FacultyAccount>(uname, dname, TextUtil::trim(extra));
-    } else if (type == "Society") {
-        acc = std::make_unique<SocietyAccount>(uname, dname, TextUtil::trim(extra));
-    } else {
+        acc = make_unique<StudentAccount>(uname, dname, roll);
+    }
+    else if (type == "Faculty")
+    {
+        acc = make_unique<FacultyAccount>(uname, dname, TextUtil::trim(extra));
+    }
+    else if (type == "Society")
+    {
+        acc = make_unique<SocietyAccount>(uname, dname, TextUtil::trim(extra));
+    }
+    else
+    {
         return Result::failure("Choose an account type.");
     }
+
     acc->setPassword(password);
-    Account* raw = s_.accounts().add(std::move(acc));
+    Account *raw = s_.accounts().add(move(acc));
     ensureBot();
     save();
     s_.events().activity(raw->id(), "created a " + raw->typeName() + " account");
     return Result::success("Account created.");
 }
 
-Result UserManager::login(const std::string& username, const std::string& password) {
-    Account* a = byUsername(username);
-    if (!a || a->isBot() || !a->checkPassword(password)) return Result::failure("Wrong username or password.");
+Result UserManager::login(const string &username, const string &password)
+{
+    Account *a = byUsername(username);
+    if (!a || a->isBot() || !a->checkPassword(password))
+        return Result::failure("Wrong username or password.");
     Session::instance().login(a->id());
     Theme::instance().setDark(a->darkTheme());
     s_.config().set("last.user", a->username());
@@ -86,16 +120,27 @@ Result UserManager::login(const std::string& username, const std::string& passwo
     return Result::success("Welcome back, " + a->displayName() + "!");
 }
 
-void UserManager::logout() {
-    if (Session::instance().loggedIn()) s_.events().activity(currentId(), "logged out");
+void UserManager::logout()
+{
+    if (Session::instance().loggedIn())
+        s_.events().activity(currentId(), "logged out");
     Session::instance().logout();
 }
 
-Result UserManager::switchTo(int userId) {
-    Account* a = byId(userId);
-    if (!a) return Result::failure("That account no longer exists.");
-    const auto& known = Session::instance().remembered();
-    if (std::find(known.begin(), known.end(), userId) == known.end())
+Result UserManager::switchTo(int userId)
+{
+    Account *a = byId(userId);
+    if (!a)
+        return Result::failure("That account no longer exists.");
+    const vector<int> &known = Session::instance().remembered();
+    bool found = false;
+    for (int i = 0; i < (int)known.size(); i++)
+        if (known[i] == userId)
+        {
+            found = true;
+            break;
+        }
+    if (!found)
         return Result::failure("Log in to that account first.");
     Session::instance().login(userId);
     Theme::instance().setDark(a->darkTheme());
@@ -103,33 +148,49 @@ Result UserManager::switchTo(int userId) {
     return Result::success("Switched to @" + a->username());
 }
 
-Result UserManager::changePassword(int userId, const std::string& oldPw, const std::string& newPw) {
-    Account* a = byId(userId);
-    if (!a) return Result::failure("Account not found.");
-    if (!a->checkPassword(oldPw)) return Result::failure("Current password is wrong.");
-    if (!a->setPassword(newPw)) return Result::failure("New password must be at least 6 characters.");
+Result UserManager::changePassword(int userId, const string &oldPw, const string &newPw)
+{
+    Account *a = byId(userId);
+    if (!a)
+        return Result::failure("Account not found.");
+    if (!a->checkPassword(oldPw))
+        return Result::failure("Current password is wrong.");
+    if (!a->setPassword(newPw))
+        return Result::failure("New password must be at least 6 characters.");
     save();
     s_.events().activity(userId, "changed password");
     return Result::success("Password changed.");
 }
 
-Result UserManager::deleteAccount(int userId) {
-    Account* a = byId(userId);
-    if (!a) return Result::failure("Account not found.");
-    if (a->isBot()) return Result::failure("The practice partner cannot be deleted.");
-    std::string name = a->username();
+Result UserManager::deleteAccount(int userId)
+{
+    Account *a = byId(userId);
+    if (!a)
+        return Result::failure("Account not found.");
+    if (a->isBot())
+        return Result::failure("The practice partner cannot be deleted.");
+    string name = a->username();
+
     s_.posts().commitPendingDelete();
-    s_.posts().removeAllFor(userId);       // posts, their comments/notifications/images, likes and votes by the user
+    s_.posts().removeAllFor(userId);
     s_.comments().removeAllFor(userId);
     s_.stories().removeAllFor(userId);
     s_.messages().removeAllFor(userId);
     s_.notifications().removeAllFor(userId);
     s_.groups().removeAllFor(userId);
     s_.follows().removeAllFor(userId);
-    for (auto& acc : s_.accounts().items()) {  // saved posts of others never point at this account's posts any more
-        for (int pid : acc->savedPosts())
-            if (!s_.postRepo().find(pid)) acc->unsavePost(pid);
+
+    auto &items = s_.accounts().items();
+    for (int i = 0; i < (int)items.size(); i++)
+    {
+        vector<int> saved = items[i]->savedPosts();
+        for (int j = 0; j < (int)saved.size(); j++)
+        {
+            if (!s_.postRepo().find(saved[j]))
+                items[i]->unsavePost(saved[j]);
+        }
     }
+
     Session::instance().forget(userId);
     s_.accounts().remove(userId);
     s_.events().system("system", "deleted account @" + name);
@@ -137,59 +198,99 @@ Result UserManager::deleteAccount(int userId) {
     return Result::success("Account deleted.");
 }
 
-std::vector<Account*> UserManager::search(const std::string& query, int viewerId) const {
-    std::string q = TextUtil::trim(query);
-    if (!q.empty() && q[0] == '@') q.erase(0, 1);
-    std::vector<Account*> out;
-    if (q.empty()) return out;
-    for (const auto& a : s_.accounts().items()) {
-        if (s_.follows().blockedEither(viewerId, a->id())) continue;
-        if (TextUtil::containsNoCase(a->username(), q) || TextUtil::containsNoCase(a->displayName(), q) ||
-            TextUtil::containsNoCase(a->subtitle(), q))
-            out.push_back(a.get());
-        if (out.size() >= 30) break;
+vector<Account *> UserManager::search(const string &query, int viewerId) const
+{
+    string q = TextUtil::trim(query);
+    if (!q.empty() && q[0] == '@')
+        q.erase(0, 1);
+    vector<Account *> out;
+    if (q.empty())
+        return out;
+
+    auto &items = s_.accounts().items();
+    for (int i = 0; i < (int)items.size(); i++)
+    {
+        if (s_.follows().blockedEither(viewerId, items[i]->id()))
+            continue;
+        if (TextUtil::containsNoCase(items[i]->username(), q) ||
+            TextUtil::containsNoCase(items[i]->displayName(), q) ||
+            TextUtil::containsNoCase(items[i]->subtitle(), q))
+        {
+            out.push_back(items[i].get());
+            if (out.size() >= 30)
+                break;
+        }
     }
     return out;
 }
 
-std::vector<Account*> UserManager::suggestions(int viewerId, std::size_t n) const {
-    std::vector<int> mine = s_.follows().following(viewerId);
-    std::vector<std::pair<int, Account*>> scored;
-    for (const auto& a : s_.accounts().items()) {
-        int id = a->id();
-        if (id == viewerId || s_.follows().blockedEither(viewerId, id)) continue;
-        if (s_.follows().isFollowing(viewerId, id) || s_.follows().hasRequested(viewerId, id)) continue;
+vector<Account *> UserManager::suggestions(int viewerId, size_t n) const
+{
+    vector<int> mine = s_.follows().following(viewerId);
+    vector<pair<int, Account *>> scored;
+
+    auto &items = s_.accounts().items();
+    for (int i = 0; i < (int)items.size(); i++)
+    {
+        int id = items[i]->id();
+        if (id == viewerId || s_.follows().blockedEither(viewerId, id))
+            continue;
+        if (s_.follows().isFollowing(viewerId, id) || s_.follows().hasRequested(viewerId, id))
+            continue;
+
         int mutual = 0;
-        for (int f : mine)
-            if (s_.follows().isFollowing(f, id)) ++mutual;
-        scored.emplace_back(mutual * 100 + s_.follows().followerCount(id), a.get());
+        for (int j = 0; j < (int)mine.size(); j++)
+            if (s_.follows().isFollowing(mine[j], id))
+                ++mutual;
+
+        scored.push_back(make_pair(mutual * 100 + s_.follows().followerCount(id), items[i].get()));
     }
-    std::sort(scored.begin(), scored.end(),
-              [](const auto& x, const auto& y) { return x.first > y.first; });
-    std::vector<Account*> out;
-    for (std::size_t i = 0; i < scored.size() && i < n; ++i) out.push_back(scored[i].second);
+
+    // Bubble sort by score (descending)
+    for (int i = 0; i < (int)scored.size(); i++)
+    {
+        for (int j = 0; j < (int)scored.size() - 1 - i; j++)
+        {
+            if (scored[j].first < scored[j + 1].first)
+                swap(scored[j], scored[j + 1]);
+        }
+    }
+
+    vector<Account *> out;
+    for (int i = 0; i < (int)scored.size() && i < (int)n; i++)
+        out.push_back(scored[i].second);
     return out;
 }
 
-Account* UserManager::ensureBot() {
-    for (const auto& a : s_.accounts().items())
-        if (a->isBot()) return a.get();
-    auto bot = std::make_unique<BotAccount>("fast.buddy", "FAST Buddy");
+Account *UserManager::ensureBot()
+{
+    auto &items = s_.accounts().items();
+    for (int i = 0; i < (int)items.size(); i++)
+        if (items[i]->isBot())
+            return items[i].get();
+
+    auto bot = make_unique<BotAccount>("fast.buddy", "FAST Buddy");
     bot->setBio("Your practice partner: try interview answers, intros and small talk with me.");
     bot->setAvatarSeed(3);
-    bot->setPassword(PasswordHasher::makeSalt() + PasswordHasher::makeSalt());  // bots never log in
-    return s_.accounts().add(std::move(bot));
+    bot->setPassword(PasswordHasher::makeSalt() + PasswordHasher::makeSalt());
+    return s_.accounts().add(move(bot));
 }
 
-Account* UserManager::ensureAdmin() {
-    for (const auto& a : s_.accounts().items())
-        if (a->isAdmin()) return a.get();
-    if (byUsername("admin")) return nullptr;  // the name is taken by an ordinary account
-    auto admin = std::make_unique<AdminAccount>("admin", "FAST Admin");
+Account *UserManager::ensureAdmin()
+{
+    auto &items = s_.accounts().items();
+    for (int i = 0; i < (int)items.size(); i++)
+        if (items[i]->isAdmin())
+            return items[i].get();
+
+    if (byUsername("admin"))
+        return nullptr;
+
+    auto admin = make_unique<AdminAccount>("admin", "FAST Admin");
     admin->setBio("Campus moderator.");
     admin->setAvatarSeed(7);
     admin->setPassword("password1");
-    Account* raw = s_.accounts().add(std::move(admin));
+    Account *raw = s_.accounts().add(move(admin));
     save();
     return raw;
 }
