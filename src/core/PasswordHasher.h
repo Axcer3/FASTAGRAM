@@ -1,13 +1,14 @@
 #pragma once
 #include <string>
 
+using namespace std;
 // Bonus B6: salted, iterated SHA-256 password hashing (own implementation).
 class PasswordHasher {
 public:
-    static std::string makeSalt();
-    static std::string hash(const std::string& password, const std::string& salt);
-    static bool verify(const std::string& password, const std::string& salt,
-                       const std::string& expectedHash);
+    static string makeSalt();
+    static string hash(const string& password, const string& salt);
+    static bool verify(const string& password, const string& salt,
+                       const string& expectedHash);
 
 private:
     static constexpr int kRounds = 4000;
