@@ -1,10 +1,9 @@
 #pragma once
 #include "models/Entity.h"
+using namespace std;
 
-// ChatAllowed: "from" has accepted a message request from "to".
 enum class Relation { Following = 0, Requested = 1, Blocked = 2, Muted = 3, Restricted = 4, ChatAllowed = 5 };
 
-// One directed edge of the social graph: "followerId <relation> targetId".
 class Follow : public Entity {
 public:
     Follow() = default;
@@ -27,4 +26,4 @@ private:
     int fromId_ = 0;
     int toId_ = 0;
     Relation relation_ = Relation::Following;
-};
+};   
