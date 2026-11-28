@@ -1,4 +1,5 @@
 #include "core/Theme.h"
+using namespace std;
 
 Theme& Theme::instance() {
     static Theme t;
@@ -18,18 +19,20 @@ Rgba Theme::success() const { return Rgba{40, 167, 69, 255}; }
 Rgba Theme::like() const { return Rgba{237, 73, 86, 255}; }
 
 Rgba Theme::mix(Rgba a, Rgba b, float t) {
-    auto m = [&](unsigned char x, unsigned char y) {
-        return static_cast<unsigned char>(x + (y - x) * t);
+    auto m = [](unsigned char x, unsigned char y, float t) -> unsigned char {
+        return (unsigned char)(x + (y - x) * t);
     };
-    return Rgba{m(a.r, b.r), m(a.g, b.g), m(a.b, b.b), m(a.a, b.a)};
+    return Rgba{m(a.r, b.r, t), m(a.g, b.g, t), m(a.b, b.b, t), m(a.a, b.a, t)};
 }
 
-Rgba Theme::withAlpha(Rgba c, unsigned char a) { return Rgba{c.r, c.g, c.b, a}; }
+Rgba Theme::withAlpha(Rgba c, unsigned char a) {
+    return Rgba{c.r, c.g, c.b, a};
+}
 
 Rgba Theme::avatarColor(int seed) {
     static const Rgba palette[] = {{233, 84, 32, 255}, {0, 150, 136, 255}, {103, 58, 183, 255},
                                    {233, 30, 99, 255}, {3, 169, 244, 255}, {76, 175, 80, 255},
                                    {255, 152, 0, 255}, {96, 125, 139, 255}};
-    int n = static_cast<int>(sizeof palette / sizeof palette[0]);
+    int n = (int)(sizeof palette / sizeof palette[0]);
     return palette[((seed % n) + n) % n];
-}
+}   
