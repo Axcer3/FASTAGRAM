@@ -3,8 +3,7 @@
 using namespace std;
 
 // Constructor: calls the base Account constructor, then stores the roll number.
-StudentAccount::StudentAccount(const string& username, const string& displayName,
-                               const RollNumber& roll)
+StudentAccount::StudentAccount(const string& username, const string& displayName, const RollNumber& roll)
     : Account(username, displayName), roll_(roll) {
 }
 

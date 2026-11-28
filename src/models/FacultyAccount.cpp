@@ -2,8 +2,7 @@
 
 #include "core/TypeTag.h"
 
-FacultyAccount::FacultyAccount(const std::string& username, const std::string& displayName,
-                               const std::string& department)
+FacultyAccount::FacultyAccount(const std::string& username, const std::string& displayName,const std::string& department)
     : Account(username, displayName), department_(department) {}
 
 int FacultyAccount::typeTag() const { return TypeTag::FacultyAccount; }
