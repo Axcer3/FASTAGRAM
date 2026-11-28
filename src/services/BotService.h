@@ -1,11 +1,11 @@
 #pragma once
 #include <string>
+using namespace std;
 
-// The "practice partner" (M6): keyword-driven replies for rehearsing conversations.
 class BotService {
 public:
-    std::string reply(const std::string& userText);
+    string reply(const string& userText);
 
 private:
     int turn_ = 0;
-};
+};   
