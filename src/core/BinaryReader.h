@@ -1,43 +1,39 @@
 #pragma once
-
 #include <cstdint>
 #include <istream>
 #include <string>
 #include <vector>
-
 #include "core/Time.h"
+using namespace std;
 
 class BinaryReader {
 public:
-    explicit BinaryReader(std::istream& in) : in_(in) {}
+    explicit BinaryReader(istream& in) : in_(in) {}
 
     int32_t readInt();
     int64_t readInt64();
     bool readBool();
-    std::string readString();
+    string readString();
     Time readTime();
-    std::vector<int> readInts();
-    std::vector<std::string> readStrings();
+    vector<int> readInts();
+    vector<string> readStrings();
 
     bool good() const {
         return ok_ && in_.good();
     }
 
     bool atEnd() {
-    if (!ok_)
-        return true;
-
-    bool end = in_.peek() == EOF;
-
-    if (end)
-        in_.clear();
-
-    return end;
-}
+        if (!ok_)
+            return true;
+        bool end = in_.peek() == EOF;
+        if (end)
+            in_.clear();
+        return end;
+    }
 
 private:
-    bool take(void* dst, std::size_t n);
+    bool take(void* dst, size_t n);
 
-    std::istream& in_;
+    istream& in_;
     bool ok_ = true;
-};
+};   
