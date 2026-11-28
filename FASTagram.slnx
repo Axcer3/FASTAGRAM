@@ -1,0 +1,10 @@
+<Solution>
+  <Configurations>
+    <BuildType Name="Debug" />
+    <BuildType Name="Release" />
+    <Platform Name="x64" />
+  </Configurations>
+  <Project Path="FASTagram.vcxproj" Id="7473fb72-46f8-41c9-842b-3849e37941a8">
+    <Platform Project="x64" />
+  </Project>
+</Solution>
